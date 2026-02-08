@@ -1,0 +1,1562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PESO NSRP - TOTAL ENTERPRISE SYSTEM V4.5</title>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        :root { --peso-blue: #003366; --peso-red: #B22222; --table-header: #f2f2f2; }
+        body { margin:0; font-family: 'Segoe UI', Tahoma, sans-serif; display:flex; height:100vh; background: #eef1f4; overflow:hidden; }
+        
+        /* Sidebar Navigation */
+        .sidebar { width:260px; background: var(--peso-blue); color:#fff; display:flex; flex-direction:column; padding-top:20px; box-shadow: 2px 0 10px rgba(0,0,0,0.3); z-index: 10; }
+        .sidebar h2 { text-align: center; font-size: 16px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 20px; margin: 0 15px 25px 15px; }
+        .sidebar button { background:transparent; color:#fff; border:none; padding:15px 25px; text-align:left; cursor:pointer; font-size:14px; border-left: 5px solid transparent; transition: 0.2s; }
+        .sidebar button.active { background: var(--peso-red); border-left: 5px solid #fff; font-weight: bold; }
+        
+        /* Fixed Header Logos */
+        .header-logo-container { position: absolute; top: 15px; right: 30px; display: flex; gap: 15px; align-items: center; z-index: 5; pointer-events: none; }
+        .header-logo-container img { height: 65px; }
+
+        .main { flex:1; padding:25px; overflow-y:auto; background:#fff; position: relative; }
+        .section-tag { background: #333; color: #fff; padding: 10px; font-weight: bold; margin-top: 25px; font-size: 11px; text-transform: uppercase; border-radius: 4px; letter-spacing: 1px; }
+        
+        /* Layout Grids */
+        .f-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 10px; }
+        .input-box { display: flex; flex-direction: column; }
+        label { font-size: 10px; font-weight: bold; color: #555; margin-bottom: 3px; text-transform: uppercase; }
+        input, select, textarea { padding: 8px; border: 1px solid #ccc; border-radius: 4px; font-size: 12px; }
+
+        .data-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        .data-table th { background: #f9f9f9; border: 1px solid #ccc; padding: 8px; font-size: 10px; color: #333; }
+        .data-table td { border: 1px solid #ccc; padding: 0; }
+        .data-table input { width: 100%; border: none; padding: 10px; box-sizing: border-box; }
+
+        /* Registry View */
+        .registry-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+        .export-controls { display: flex; flex-direction: column; gap: 10px; margin-top: 80px; } 
+        
+        .btn { padding: 10px 15px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; min-width: 200px; text-align: center; transition: 0.3s; }
+        .btn-save { background: #28a745; color: white; }
+        .btn-update { background: #ffc107; color: #000; display: none; }
+        .btn-uniform { background: #003366; color: white; font-size: 12px; }
+        
+        .filter-status { background: #fff3cd; border: 1px solid #ffeeba; padding: 8px; font-size: 12px; border-radius: 4px; margin-bottom: 10px; display: none; color: #856404; }
+
+        .db-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        .db-table th { background: var(--table-header); color: #000; border: 1px solid #ccc; padding: 12px; font-size: 13px; }
+        .db-table td { border: 1px solid #ddd; padding: 10px; font-size: 13px; text-align: center; }
+
+        Yes, this is exactly where the styles should go. To fix the issue where the side is being cut off and to ensure the signature aligns perfectly over the printed name, I have refined your CSS.
+
+The key changes below include adding table-layout: fixed (to prevent tables from stretching) and using box-sizing to ensure padding doesn't push elements off the paper.
+
+Updated Print Styles
+CSS
+/* PRINT STYLES */
+#printArea { display: none; }
+
+@media print {
+    @page {
+        size: A4;
+        margin: 10mm;
+    }
+
+    body * { visibility: hidden; }
+    
+    #printArea, #printArea * { 
+        visibility: visible; 
+        box-sizing: border-box;
+        -webkit-print-color-adjust: exact !important; /* Forces colors in PDF */
+        print-color-adjust: exact !important;
+    }
+
+    #printArea { 
+        position: absolute; 
+        left: 0; 
+        top: 0; 
+        width: 100%; 
+        display: block !important; 
+        padding: 0; 
+        color: #000; 
+        background: white;
+    }
+}
+
+    .p-header { 
+        text-align: center; 
+        border: 1px solid #000; 
+        padding: 10px; 
+        margin-bottom: 5px; 
+    }
+
+    /* Table Fix: Fixed layout prevents columns from expanding off the page */
+    .p-table { 
+        width: 100%; 
+        border-collapse: collapse; 
+        margin-top: -1px; 
+        table-layout: fixed; 
+        word-wrap: break-word; 
+    }
+
+    .p-table td, .p-table th { 
+        border: 1px solid #000; 
+        padding: 4px; 
+        font-size: 9px; /* Slightly smaller to fit all 5-column tables */
+        vertical-align: top; 
+    }
+
+    .p-head { 
+        background: #eee !important; 
+        font-weight: bold; 
+        border: 1px solid #000; 
+        padding: 5px; 
+        font-size: 11px; 
+        -webkit-print-color-adjust: exact; 
+    }
+    
+    .cert-section { 
+        margin-top: 15px; 
+        padding: 15px; 
+        border: 1px solid #000; 
+        border-top: none; 
+    }
+
+    .cert-text { 
+        font-size: 10px; 
+        text-align: justify; 
+        line-height: 1.4; 
+        margin-bottom: 20px; 
+    }
+    
+    .cert-lines { 
+        display: flex; 
+        gap: 20px; 
+        justify-content: space-around; 
+        margin-top: 10px; 
+    }
+
+    .line-group { text-align: center; width: 45%; }
+    
+    .sig-container { 
+        position: relative; 
+        border-bottom: 1.5px solid #000; 
+        height: 70px; /* Fixed height creates a 'box' for the signature */
+        display: flex; 
+        flex-direction: column; 
+        justify-content: flex-end; 
+        align-items: center; 
+        margin-bottom: 5px;
+    }
+
+    #pr-sig-img {
+        position: absolute;
+        bottom: 10px; /* Moves the 'ink' up away from the line */
+        left: 0;
+        right: 0;
+        text-align: center;
+        z-index: 1; /* Signature is the bottom layer */
+    }
+
+    #pr-sig-img img { 
+        height: 80px; /* Larger so it looks natural */
+        width: auto;
+        object-fit: contain;
+        background: transparent !important;
+    }
+
+    .printed-name { 
+        position: relative; /* Relative inside an absolute-friendly container */
+        z-index: 10; /* Forces text to be the TOP layer */
+        font-weight: bold; 
+        font-size: 11px; 
+        text-transform: uppercase; 
+        color: #000 !important;
+        margin-bottom: 2px;
+        background: transparent !important;
+    }
+
+    .line-label { font-size: 10px; font-weight: bold; }
+}
+.toolbar-container {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 12px;
+    background: #f8f9fa;
+    padding: 15px;
+    border-radius: 8px;
+    border: 1px solid #dee2e6;
+    margin-bottom: 20px;
+}
+
+.toolbar-group {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.toolbar-group label {
+    font-size: 11px;
+    font-weight: bold;
+    color: #555;
+    text-transform: uppercase;
+}
+
+.toolbar-actions {
+    display: flex;
+    gap: 8px;
+    margin-left: auto; /* Pushes buttons to the right */
+}
+
+/* Ensures buttons in the toolbar have a matching height to inputs */
+.toolbar-container .btn {
+    height: 38px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+}
+
+    </style>
+</head>
+<body>
+
+<div class="sidebar no-print">
+    <h2>NSRP MASTER v4.5</h2>
+    <button id="b1" class="active" onclick="showTab('tab-form', this)">Registration Form</button>
+    <button id="b2" onclick="showTab('tab-list', this)">Registry Database</button>
+    
+    <div style="margin-top:auto; padding: 15px; border-top: 1px solid rgba(255,255,255,0.1);">
+        <label style="color:#aaa; font-size:9px;">SYSTEM TOOLS</label>
+        <button class="btn btn-uniform" style="width:100%; margin-bottom:5px; background: #6f42c1;" onclick="exportFullJSON()">DATABASE BACKUP</button>
+        <button class="btn btn-uniform" style="width:100%; background:#444;" onclick="document.getElementById('importFile').click()">RESTORE DATA</button>
+        <input type="file" id="importFile" style="display:none;" onchange="importFullJSON(this)">
+    </div>
+</div>
+
+<div class="main no-print">
+    <div class="header-logo-container">
+        <img src="logo1.png" onerror="this.src='https://via.placeholder.com/65?text=LOGO1'">
+        <img src="logo2.png" onerror="this.src='https://via.placeholder.com/65?text=LOGO2'">
+    </div>
+
+    <div id="tab-form">
+        <h2 style="color: var(--peso-blue); margin-top: 0;">National Skills Registration Form (I-VIII)</h2>
+        <form id="nsrpForm">
+            <div class="section-tag">I. Personal Information</div>
+            <div style="display:flex; gap:20px;">
+                <div style="flex:1" class="f-grid">
+                    <div class="input-box"><label>Surname</label><input type="text" id="sn"></div>
+                    <div class="input-box"><label>First Name</label><input type="text" id="fn"></div>
+                    <div class="input-box"><label>Middle Name</label><input type="text" id="mn"></div>
+                    <div class="input-box"><label>Suffix</label><input type="text" id="sf"></div>
+                    <div class="input-box"><label>Birthdate</label><input type="date" id="dob"></div>
+                   <div class="input-box">
+    <label>Sex</label>
+    <select id="sex" required>
+        <option value="" disabled selected>-- Select Sex --</option>
+        <option value="Male">Male</option>
+        <option value="Female">Female</option>
+    </select>
+</div>
+
+<div class="input-box">
+    <label>Civil Status</label>
+    <select id="civ" required>
+        <option value="" disabled selected>-- Select Status --</option>
+        <option value="Single">Single</option>
+        <option value="Married">Married</option>
+        <option value="Widowed">Widowed</option>
+        <option value="Separated">Separated</option>
+    </select>
+</div>
+                    <div class="input-box"><label>Date of Registration</label><input type="date" id="reg_date"></div>
+                </div>
+                <div style="width:150px; text-align:center;">
+                    <label>2x2 Photo</label>
+                    <img id="photoView" style="width:120px; height:120px; border:1px solid #ccc; object-fit:cover; display:block; margin:5px auto; background:#f9f9f9;">
+                    <input type="file" onchange="processImg(this, 'photoView')" style="font-size:9px; width:100%;">
+                </div>
+            </div>
+            <div class="f-grid">
+    <div class="input-box" style="grid-column: span 2;"><label>Current Address</label><input type="text" id="addr"></div>
+    <div class="input-box"><label>Contact Number</label><input type="text" id="cont"></div>
+    <div class="input-box"><label>Email Address</label><input type="email" id="mail"></div>
+</div>
+
+<div class="f-grid">
+    <div class="input-box"><label>TIN Number</label><input type="text" id="tin"></div>
+    <div class="input-box"><label>Height (ft.)</label><input type="text" id="height"></div>
+    <div class="input-box" style="grid-column: span 2;"><label>Disability (if any)</label><input type="text" id="disability"></div>
+</div>
+
+<div class="section-tag" style="background:#666;">Employment Status / Type</div>
+<div style="display:flex; gap:20px; padding:15px; background:#f9f9f9; border:1px solid #ddd; font-size:12px;">
+    <div style="flex:1; border-right:1px solid #ccc; padding-right:10px;">
+        <label><b><input type="radio" name="emp_stat" value="Employed"> EMPLOYED</b></label><br>
+        <div style="margin-left:20px; display:grid; grid-template-columns: 1fr 1fr; gap:5px;">
+            <label><input type="checkbox" class="emp-type" value="Wage Employed"> Wage Employed</label>
+            <label><input type="checkbox" class="emp-type" value="Self-employed"> Self-employed</label>
+            <label><input type="checkbox" class="emp-type" value="Fisherman"> Fisherman</label>
+            <label><input type="checkbox" class="emp-type" value="Vendor"> Vendor</label>
+            <label><input type="checkbox" class="emp-type" value="Home-based"> Home-based</label>
+            <label><input type="checkbox" class="emp-type" value="Transport"> Transport</label>
+            <label><input type="checkbox" class="emp-type" value="Domestic Worker"> Domestic Worker</label>
+            <label><input type="checkbox" class="emp-type" value="Freelancer"> Freelancer</label>
+        </div>
+        <input type="text" id="emp_others" placeholder="Others (specify)" style="width:100%; margin-top:5px;">
+    </div>
+
+    <div style="flex:1;">
+        <label><b><input type="radio" name="emp_stat" value="Unemployed"> UNEMPLOYED</b></label>
+        <div style="margin-left:20px;">
+            Months looking for work: <input type="number" id="unemp_months" style="width:50px;"><br>
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:2px; margin-top:5px;">
+                <label><input type="checkbox" class="unemp-reason" value="Fresh Grad"> New Entrant</label>
+                <label><input type="checkbox" class="unemp-reason" value="Resigned"> Resigned</label>
+                <label><input type="checkbox" class="unemp-reason" value="Terminated-Local"> Laid off (Local)</label>
+                <label><input type="checkbox" class="unemp-reason" value="Terminated-Abroad"> Laid off (Abroad)</label>
+            </div>
+            <input type="text" id="abroad_country" placeholder="If Abroad, Specify Country" style="width:100%; margin-top:5px;">
+        </div>
+    </div>
+</div>
+
+<div class="section-tag" style="background:#666;">OFW & 4Ps Information</div>
+<div class="f-grid">
+    <div class="input-box">
+        <label>Are you an OFW?</label>
+        <select id="is_ofw"><option>No</option><option>Yes</option></select>
+    </div>
+    <div class="input-box"><label>If Yes, Country</label><input type="text" id="ofw_country"></div>
+    <div class="input-box">
+        <label>4Ps Beneficiary?</label>
+        <select id="is_4ps"><option>No</option><option>Yes</option></select>
+    </div>
+    <div class="input-box"><label>Household ID No.</label><input type="text" id="hh_id"></div>
+</div>
+
+         <div class="section-tag">II. JOB PREFERENCE</div>
+<div style="display: flex; gap: 10px; margin-bottom: 10px;">
+    <table class="data-table" style="flex: 2;">
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>PREFERRED OCCUPATION</th>
+                <th>PREFERRED WORK LOCATION</th>
+            </tr>
+        </thead>
+        <tbody id="jobPrefBody">
+            <tr><td>1</td><td><input type="text" class="p-job"></td><td><input type="text" class="p-loc"></td></tr>
+            <tr><td>2</td><td><input type="text" class="p-job"></td><td><input type="text" class="p-loc"></td></tr>
+            <tr><td>3</td><td><input type="text" class="p-job"></td><td><input type="text" class="p-loc"></td></tr>
+        </tbody>
+    </table>
+    <div style="flex: 1; border: 1px solid #ccc; padding: 10px; font-size: 12px; background: #f9f9f9;">
+        <label><input type="checkbox" id="pt"> Part-time</label> 
+        <label><input type="checkbox" id="ft"> Full-time</label><br><br>
+        <label>Local (specify cities):</label>
+        <input type="text" id="loc_cities" style="width: 100%; margin-bottom: 5px;">
+        <label>Overseas (specify countries):</label>
+        <input type="text" id="loc_countries" style="width: 100%;">
+    </div>
+</div>
+
+<br>
+
+<div style="display: flex; gap: 10px;">
+    <div style="flex: 2;">
+        <div class="section-tag">III. LANGUAGE / DIALECT PROFICIENCY</div>
+        <table class="data-table" id="langTbl">
+            <thead>
+                <tr>
+                    <th>LANGUAGE</th>
+                    <th>READ</th>
+                    <th>WRITE</th>
+                    <th>SPEAK</th>
+                    <th>UNDERSTAND</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr><td>English</td><td><input type="checkbox"></td><td><input type="checkbox"></td><td><input type="checkbox"></td><td><input type="checkbox"></td></tr>
+                <tr><td>Filipino</td><td><input type="checkbox"></td><td><input type="checkbox"></td><td><input type="checkbox"></td><td><input type="checkbox"></td></tr>
+                <tr><td>Mandarin</td><td><input type="checkbox"></td><td><input type="checkbox"></td><td><input type="checkbox"></td><td><input type="checkbox"></td></tr>
+                <tr><td><input type="text" id="lang_other" placeholder="Others:"></td><td><input type="checkbox"></td><td><input type="checkbox"></td><td><input type="checkbox"></td><td><input type="checkbox"></td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div style="flex: 1;">
+        <div class="section-tag">DISABILITY</div>
+        <div style="border: 1px solid #ccc; padding: 10px; font-size: 12px; background: #f9f9f9; height: 130px;">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 5px;">
+                <label><input type="checkbox" class="dis-check" value="Visual"> Visual</label>
+                <label><input type="checkbox" class="dis-check" value="Hearing"> Hearing</label>
+                <label><input type="checkbox" class="dis-check" value="Speech"> Speech</label>
+                <label><input type="checkbox" class="dis-check" value="Physical"> Physical</label>
+                <label><input type="checkbox" class="dis-check" value="Mental"> Mental</label>
+            </div>
+            <input type="text" id="dis_specify" placeholder="Please specify others..." style="width: 100%; margin-top: 10px;">
+        </div>
+    </div>
+</div>
+
+            <div class="section-tag">IV. EDUCATIONAL BACKGROUND</div>
+<div style="padding: 10px; background: #f9f9f9; border: 1px solid #ccc; margin-bottom: 5px; font-size: 12px;">
+    Currently in school? 
+    <label><input type="radio" name="curr_school" value="Yes"> Yes</label>
+    <label><input type="radio" name="curr_school" value="No" checked> No</label>
+</div>
+
+<table class="data-table" id="eduTblV2">
+    <thead>
+        <tr>
+            <th rowspan="2">LEVEL</th>
+            <th rowspan="2">SCHOOL NAME / COURSE</th>
+            <th rowspan="2">YEAR GRADUATED</th>
+            <th colspan="2">IF UNDERGRADUATE</th>
+        </tr>
+        <tr>
+            <th>LEVEL REACHED</th>
+            <th>YEAR LAST ATTENDED</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td>Elementary</td>
+            <td><input type="text"></td>
+            <td><input type="text" style="width:60px;"></td>
+            <td><input type="text"></td>
+            <td><input type="text" style="width:60px;"></td>
+        </tr>
+        <tr>
+            <td>Secondary (Non-K12)</td>
+            <td><input type="text"></td>
+            <td><input type="text" style="width:60px;"></td>
+            <td><input type="text"></td>
+            <td><input type="text" style="width:60px;"></td>
+        </tr>
+        <tr>
+            <td>Secondary (K-12)</td>
+            <td><input type="text"></td>
+            <td><input type="text" style="width:60px;"></td>
+            <td><input type="text"></td>
+            <td><input type="text" style="width:60px;"></td>
+        </tr>
+        <tr>
+            <td>Senior High (Strand): <input type="text" id="shs_strand" placeholder="Strand" style="width:100px;"></td>
+            <td><input type="text"></td>
+            <td><input type="text" style="width:60px;"></td>
+            <td><input type="text"></td>
+            <td><input type="text" style="width:60px;"></td>
+        </tr>
+        <tr>
+            <td>Tertiary</td>
+            <td><input type="text"></td>
+            <td><input type="text" style="width:60px;"></td>
+            <td><input type="text"></td>
+            <td><input type="text" style="width:60px;"></td>
+        </tr>
+        <tr>
+            <td>Graduate Studies</td>
+            <td><input type="text"></td>
+            <td><input type="text" style="width:60px;"></td>
+            <td><input type="text"></td>
+            <td><input type="text" style="width:60px;"></td>
+        </tr>
+    </tbody>
+</table>
+
+            <div class="section-tag">V. TECHNICAL/VOCATIONAL AND OTHER TRAINING</div>
+<table class="data-table" id="trainTblV2">
+    <thead>
+        <tr>
+            <th>TRAINING/VOCATIONAL COURSE</th>
+            <th style="width:80px;">HOURS</th>
+            <th>TRAINING INSTITUTION</th>
+            <th>SKILLS ACQUIRED</th>
+            <th style="width:120px;">CERTIFICATES (NC I, II, etc.)</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td><input type="text" class="t-course"></td>
+            <td><input type="text" class="t-hours"></td>
+            <td><input type="text" class="t-inst"></td>
+            <td><input type="text" class="t-skills"></td>
+            <td><input type="text" class="t-cert"></td>
+        </tr>
+        <tr>
+            <td><input type="text" class="t-course"></td>
+            <td><input type="text" class="t-hours"></td>
+            <td><input type="text" class="t-inst"></td>
+            <td><input type="text" class="t-skills"></td>
+            <td><input type="text" class="t-cert"></td>
+        </tr>
+        <tr>
+            <td><input type="text" class="t-course"></td>
+            <td><input type="text" class="t-hours"></td>
+            <td><input type="text" class="t-inst"></td>
+            <td><input type="text" class="t-skills"></td>
+            <td><input type="text" class="t-cert"></td>
+        </tr>
+    </tbody>
+</table>
+
+           <div class="section-tag">VI. ELIGIBILITY / PROFESSIONAL LICENSE</div>
+<table class="data-table" id="eligTblV2">
+    <thead>
+        <tr>
+            <th>ELIGIBILITY (Civil Service/Others)</th>
+            <th style="width:150px;">DATE TAKEN</th>
+            <th>PROFESSIONAL LICENSE (PRC)</th>
+            <th style="width:150px;">VALID UNTIL</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td><input type="text" class="e-name"></td>
+            <td><input type="date" class="e-date"></td>
+            <td><input type="text" class="e-license"></td>
+            <td><input type="date" class="e-valid"></td>
+        </tr>
+        <tr>
+            <td><input type="text" class="e-name"></td>
+            <td><input type="date" class="e-date"></td>
+            <td><input type="text" class="e-license"></td>
+            <td><input type="date" class="e-valid"></td>
+        </tr>
+    </tbody>
+</table>
+
+           <div class="section-tag">VII. WORK EXPERIENCE (Most recent first, 10-year limit)</div>
+<table class="data-table" id="workTblV2">
+    <thead>
+        <tr>
+            <th>COMPANY NAME</th>
+            <th>ADDRESS (City/Municipality)</th>
+            <th>POSITION</th>
+            <th style="width:80px;">NO. OF MONTHS</th>
+            <th style="width:150px;">STATUS</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td><input type="text" class="w-comp"></td>
+            <td><input type="text" class="w-addr"></td>
+            <td><input type="text" class="w-pos"></td>
+            <td><input type="number" class="w-months"></td>
+            <td>
+                <select class="w-stat">
+                    <option value="">--Select--</option>
+                    <option value="Permanent">Permanent</option>
+                    <option value="Contractual">Contractual</option>
+                    <option value="Part-time">Part-time</option>
+                    <option value="Probationary">Probationary</option>
+                </select>
+            </td>
+        </tr>
+        <tr><td><input type="text"></td><td><input type="text"></td><td><input type="text"></td><td><input type="number"></td><td><select class="w-stat"><option value="">--Select--</option><option value="Permanent">Permanent</option><option value="Contractual">Contractual</option><option value="Part-time">Part-time</option><option value="Probationary">Probationary</option></select></td></tr>
+        <tr><td><input type="text"></td><td><input type="text"></td><td><input type="text"></td><td><input type="number"></td><td><select class="w-stat"><option value="">--Select--</option><option value="Permanent">Permanent</option><option value="Contractual">Contractual</option><option value="Part-time">Part-time</option><option value="Probationary">Probationary</option></select></td></tr>
+        <tr><td><input type="text"></td><td><input type="text"></td><td><input type="text"></td><td><input type="number"></td><td><select class="w-stat"><option value="">--Select--</option><option value="Permanent">Permanent</option><option value="Contractual">Contractual</option><option value="Part-time">Part-time</option><option value="Probationary">Probationary</option></select></td></tr>
+    </tbody>
+</table>
+
+           <div class="section-tag">VIII. OTHER SKILLS ACQUIRED (Without Certificate)</div>
+<div id="skillSetV2" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 15px; background: #f9f9f9; border: 1px solid #ccc; font-size: 11px;">
+    <label><input type="checkbox" value="Auto Mechanic"> AUTO MECHANIC</label>
+    <label><input type="checkbox" value="Electrician"> ELECTRICIAN</label>
+    <label><input type="checkbox" value="Photography"> PHOTOGRAPHY</label>
+    
+    <label><input type="checkbox" value="Beautician"> BEAUTICIAN</label>
+    <label><input type="checkbox" value="Embroidery"> EMBROIDERY</label>
+    <label><input type="checkbox" value="Plumbing"> PLUMBING</label>
+    
+    <label><input type="checkbox" value="Carpentry Work"> CARPENTRY WORK</label>
+    <label><input type="checkbox" value="Gardening"> GARDENING</label>
+    <label><input type="checkbox" value="Sewing Dresses"> SEWING DRESSES</label>
+    
+    <label><input type="checkbox" value="Computer Literate"> COMPUTER LITERATE</label>
+    <label><input type="checkbox" value="Masonry"> MASONRY</label>
+    <label><input type="checkbox" value="Stenography"> STENOGRAPHY</label>
+    
+    <label><input type="checkbox" value="Domestic Chores"> DOMESTIC CHORES</label>
+    <label><input type="checkbox" value="Painter/Artist"> PAINTER/ARTIST</label>
+    <label><input type="checkbox" value="Tailoring"> TAILORING</label>
+    
+    <label><input type="checkbox" value="Driver"> DRIVER</label>
+    <label><input type="checkbox" value="Painting Jobs"> PAINTING JOBS</label>
+    <div style="grid-column: span 1;">
+        <input type="text" id="skills_others" placeholder="OTHERS (Specify):" style="width: 100%;">
+    </div>
+</div>
+
+            <div class="section-tag">Certification & Signature</div>
+            <div style="display:flex; gap:30px; margin-top:15px; background:#f4f4f4; padding:15px; border:1px solid #ccc;">
+                <div>
+                    <label>Draw Signature</label><br>
+                    <canvas id="sig-pad" width="400" height="120" style="border:1px solid #aaa; background:#fff;"></canvas><br>
+                    <button type="button" onclick="clearPad()" style="font-size:10px;">Clear Pad</button>
+                </div>
+                <div style="flex:1">
+                    <label>Upload Signature</label><br>
+                    <input type="file" onchange="processImg(this, 'sigView')"><br>
+                    <img id="sigView" style="height:80px; margin-top:10px; border:1px solid #ddd; background: white;">
+                </div>
+            </div>
+
+            <div style="margin-top:30px; padding-bottom:100px;">
+                <button type="button" id="btn-save" class="btn btn-save" onclick="handleData()">SAVE DATA</button>
+                <button type="button" id="btn-update" class="btn btn-update" onclick="handleData(true)">UPDATE CHANGES</button>
+            </div>
+        </form>
+    </div>
+
+    <div id="tab-list" style="display:none;">
+    <h2 style="color:var(--peso-blue); margin-bottom: 15px;">Applicant Database Registry</h2>
+    
+    <div style="background:#f1f3f5; padding:15px; border-radius:5px; margin-bottom:15px; display:flex; justify-content:space-between; align-items:flex-end; gap:15px;">
+        
+        <div style="display:flex; gap:15px; align-items:flex-end;">
+            <div class="input-box" style="margin:0;"><label>Search Name</label><input type="text" id="search_sn" placeholder="Type name..." onkeyup="applyFilters()"></div>
+            <div class="input-box" style="margin:0;"><label>From</label><input type="date" id="date_from" onchange="applyFilters()"></div>
+            <div class="input-box" style="margin:0;"><label>To</label><input type="date" id="date_to" onchange="applyFilters()"></div>
+            <button class="btn btn-uniform" style="min-width:100px; background:#666; height:38px;" onclick="applyFilters()">APPLY</button>
+        </div>
+
+        <div style="display:flex; flex-direction: column; gap: 5px;">
+            <div style="display:flex; gap:5px;">
+                <button class="btn btn-uniform" style="background:#28a745; font-size:10px; height:30px;" onclick="exportSelected()">XLSX SELECTED</button>
+                <button class="btn btn-uniform" style="background:#dc3545; font-size:10px; height:30px;" onclick="exportPDF('selected')">PDF SELECTED</button>
+            </div>
+            <div style="display:flex; gap:5px;">
+                <button class="btn btn-uniform" style="background:#003366; font-size:10px; height:30px;" onclick="exportByDate()">XLSX BY DATE</button>
+                <button class="btn btn-uniform" style="background:#bd2130; font-size:10px; height:30px;" onclick="exportPDF('filter')">PDF BY DATE</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="filterIndicator" class="filter-status"></div>
+
+    <table class="p-data-table">
+        <thead>
+            <tr>
+                <th width="30"><input type="checkbox" onclick="toggleAll(this)"></th>
+                <th>Reg. Date</th>
+                <th width="50">Photo</th>
+                <th>Full Name</th>
+                <th width="180">Actions</th>
+            </tr>
+        </thead>
+        <tbody id="db-body"></tbody>
+    </table>
+</div>
+        <table class="db-table">
+            <thead>
+                <tr>
+                    <th><input type="checkbox" id="checkAll" onclick="toggleAll(this)"></th>
+                    <th>Date</th><th>Photo</th><th>Applicant Name</th><th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="db-body"></tbody>
+        </table>
+    </div>
+</div>
+
+<div id="printArea" style="display:none; font-family: Arial, sans-serif;">
+    <style>
+        /* 1. LOCK THE LAYOUT & FORCE COLORS */
+        #printArea { 
+            width: 800px; 
+            background: #ffffff !important; 
+            color: #000000 !important; /* Forces text to be black */
+            padding: 30px;
+            margin: 0;
+            box-sizing: border-box;
+        }
+
+        /* 2. FORCE BLACK TEXT FOR NAMES AND TABLES */
+        #printArea *, 
+        #printArea td, 
+        #printArea th, 
+        #printArea div, 
+        #printArea span {
+            color: #000000 !important;
+        }
+
+        /* 3. SECTION HEADERS (Keep text white on gray background) */
+        .p-section-tag { 
+            background: #444 !important; 
+            color: #ffffff !important; 
+            padding: 5px; 
+            font-weight: bold; 
+            font-size: 12px; 
+            margin: 10px 0 5px 0; 
+            -webkit-print-color-adjust: exact; 
+        }
+
+        /* 4. TABLE STYLING */
+        .p-data-table { 
+            width: 100%; 
+            border-collapse: collapse; 
+            margin-bottom: 10px; 
+            table-layout: fixed; 
+        }
+        .p-data-table th, .p-data-table td { 
+            border: 1px solid #000; 
+            padding: 4px; 
+            font-size: 10px; 
+            text-align: left; 
+            word-wrap: break-word; 
+        }
+        .p-data-table th { 
+            background: #eee !important; 
+            -webkit-print-color-adjust: exact; 
+        }
+
+        /* 5. LAYOUT & SIGNATURE */
+        .flex-row { display: flex; gap: 10px; }
+        .sig-area { 
+            margin-top: 20px; 
+            display: flex; 
+            justify-content: space-between; 
+            text-align: center; 
+        }
+
+        @media print {
+            #printArea { display: block !important; width: 100%; padding: 15px; }
+            body > *:not(#printArea) { display: none; }
+        }
+    </style>
+    <div style="text-align:center; border-bottom: 2px solid #000; padding-bottom: 5px;">
+        <h2 style="margin:0;">NATIONAL SKILLS REGISTRATION FORM</h2>
+    </div>
+
+    <div class="p-section-tag">I. PERSONAL INFORMATION</div>
+    <table class="p-data-table">
+        <tr>
+            <td colspan="2"><b>NAME:</b> <span id="pr-name"></span></td>
+            <td rowspan="4" width="110" align="center"><div id="pr-photo" style="border:1px solid #000; width:100px; height:100px;"></div></td>
+        </tr>
+        <tr>
+            <td><b>BIRTHDATE:</b> <span id="pr-dob"></span></td>
+            <td><b>SEX:</b> <span id="pr-sex"></span></td>
+        </tr>
+        <tr>
+            <td><b>TIN:</b> <span id="pr-tin"></span> | <b>HEIGHT:</b> <span id="pr-height"></span></td>
+            <td><b>4Ps ID:</b> <span id="pr-hhid"></span></td>
+        </tr>
+        <tr>
+            <td><b>CONTACT:</b> <span id="pr-cont"></span></td>
+            <td><b>EMAIL:</b> <span id="pr-mail"></span></td>
+        </tr>
+    </table>
+
+    <div class="p-section-tag">II. JOB PREFERENCE</div>
+    <table class="p-data-table" id="pr-job-tbl"></table>
+    <div style="font-size:10px; border:1px solid #000; padding:5px; margin-top:-11px;">
+        <b>Employment Type:</b> <span id="pr-job-type"></span> | <b>Location:</b> <span id="pr-job-loc"></span>
+    </div>
+
+    <div class="p-section-tag">III. LANGUAGE / DIALECT PROFICIENCY</div>
+<table class="p-data-table" id="pr-lang-tbl">
+    </table>
+
+    <div class="p-head p-section-tag">IV. EDUCATIONAL BACKGROUND</div>
+    <table class="p-data-table" id="pr-edu-tbl"></table>
+
+    <div class="p-head p-section-tag">V. TECHNICAL/VOCATIONAL TRAINING</div>
+    <table class="p-data-table" id="pr-train-tbl"></table>
+
+    <div class="flex-row">
+        <div style="flex:1;">
+            <div class="p-section-tag">VI. ELIGIBILITY (CIVIL SERVICE)</div>
+<table class="p-data-table" id="pr-elig-tbl" style="width:100%;"></table>
+
+<div class="p-section-tag" style="margin-top: 10px;">VII. WORK EXPERIENCE</div>
+<table class="p-data-table" id="pr-work-tbl" style="width:100%;"></table>
+
+<div class="p-section-tag" style="margin-top: 10px;">VIII. OTHER SKILLS ACQUIRED</div>
+<div id="pr-skills-text" style="border:1px solid #000; padding:5px; font-size:10px; min-height:40px; width:100%; margin-bottom: 15px;"></div>
+
+<div style="border: 2px solid #000; padding: 15px; page-break-inside: avoid;">
+    
+    <div style="text-align: center; font-size: 11px; font-weight: bold; text-decoration: underline; margin-bottom: 10px;">
+        CERTIFICATION / AUTHORIZATION
+    </div>
+
+    <p style="font-size: 10px; text-align: justify; margin: 0 0 30px 0; line-height: 1.4; font-style: italic;">
+        This is to certify that all data/information that I have provided in this form are true to the best of my knowledge. 
+        This is also to authorize DOLE to include my profile in the PESO Employment Information System and use my personal 
+        information for employment facilitation. I am also aware that DOLE is not obliged to seek employment on my behalf.
+    </p>
+
+    <table style="width: 100%; border-collapse: collapse; border: none; table-layout: fixed;">
+        <tr>
+            <td style="width: 250px; text-align: center; vertical-align: bottom;">
+                <div style="width: 100%; display: flex; flex-direction: column; align-items: center;">
+                    <div style="position: relative; width: 100%; height: 50px; display: flex; flex-direction: column; justify-content: flex-end;">
+                        <div id="pr-sig-img" style="position: absolute; bottom: 5px; left: 0; right: 0; z-index: 10; pointer-events: none;"></div>
+
+                        <div id="pr-name-line" style="width: 100%; font-weight: bold; text-transform: uppercase; font-size: 11px; border-bottom: 1.5px solid #000; padding-bottom: 2px; position: relative; z-index: 5;">
+                            (NAME OF APPLICANT)
+                        </div>
+                    </div>
+                    <div style="font-size: 9px; font-weight: bold; margin-top: 5px;">
+                        SIGNATURE OVER PRINTED NAME
+                    </div>
+                </div>
+            </td>
+
+            <td style="width: 50px;">&nbsp;</td> <td style="width: 200px; text-align: center; vertical-align: bottom;">
+                <div style="width: 100%; display: flex; flex-direction: column; align-items: center;">
+                    <div style="height: 50px; width: 100%; display: flex; flex-direction: column; justify-content: flex-end;">
+                        <div id="pr-print-date" style="width: 100%; font-weight: bold; font-size: 11px; border-bottom: 1.5px solid #000; padding-bottom: 2px; min-height: 15px;"></div>
+                    </div>
+                    <div style="font-size: 9px; font-weight: bold; margin-top: 5px;">
+                        DATE
+                    </div>
+                </div>
+            </td>
+        </tr>
+    </table>
+</div>
+<div id="exportLoader" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); z-index:10000; color:white; flex-direction:column; align-items:center; justify-content:center; font-family:'Segoe UI', sans-serif;">
+    <div style="border: 5px solid #f3f3f3; border-top: 5px solid #B22222; border-radius: 50%; width: 50px; height: 50px; animation: spin 1s linear infinite;"></div>
+    
+    <p id="exportStatus" style="margin-top:20px; font-weight:bold; font-size:18px; letter-spacing: 1px;">Processing Applicants...</p>
+    <p style="font-size: 12px; color: #ccc;">Please do not close this tab.</p>
+    
+    <style>
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</div>
+
+</div>
+<script>
+let db, allRecs = [], editId = null, tempImgs = {photo:"", sig:""};
+const canvas = document.getElementById("sig-pad"), ctx = canvas.getContext("2d");
+let isDrawing = false;
+
+canvas.onmousedown = () => isDrawing = true;
+canvas.onmouseup = () => { isDrawing = false; ctx.beginPath(); };
+canvas.onmousemove = e => {
+    if(!isDrawing) return;
+    const r = canvas.getBoundingClientRect();
+    ctx.lineWidth = 2; ctx.lineTo(e.clientX - r.left, e.clientY - r.top);
+    ctx.stroke(); ctx.beginPath(); ctx.moveTo(e.clientX - r.left, e.clientY - r.top);
+};
+function clearPad() { ctx.clearRect(0,0,canvas.width,canvas.height); tempImgs.sig=""; document.getElementById('sigView').src=""; }
+
+const request = indexedDB.open("PESO_TOTAL_V45", 1);
+request.onupgradeneeded = e => e.target.result.createObjectStore("applicants", {keyPath: "id", autoIncrement:true});
+request.onsuccess = e => { db = e.target.result; document.getElementById('reg_date').valueAsDate = new Date(); load(); };
+
+function showTab(id, btn) {
+    document.getElementById('tab-form').style.display = (id==='tab-form')?'block':'none';
+    document.getElementById('tab-list').style.display = (id==='tab-list')?'block':'none';
+    document.querySelectorAll('.sidebar button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+}
+
+function processImg(input, target) {
+    const reader = new FileReader();
+    reader.onload = e => {
+        document.getElementById(target).src = e.target.result;
+        if(target==='photoView') tempImgs.photo = e.target.result; else tempImgs.sig = e.target.result;
+    };
+    reader.readAsDataURL(input.files[0]);
+}
+
+function handleData(isUpdate = false) {
+    try {
+        // --- THE SAFETY LOCK ---
+        // Find the record in the database first so we don't lose the original date
+        let originalDate = "";
+        let originalPhoto = "";
+        let originalSig = "";
+
+        if (isUpdate) {
+            const oldRec = allRecs.find(x => x.id === editId);
+            if (oldRec) {
+                originalDate = oldRec.regDate; // Get the date we saved the first time
+                originalPhoto = oldRec.photo;
+                originalSig = oldRec.sig;
+            }
+        }
+
+        const data = {
+            // --- REGISTRATION DATE FIX ---
+            // If Update: Use the original date from the database.
+            // If New: Use the form input, or default to today's date.
+            regDate: isUpdate ? originalDate : (document.getElementById('reg_date').value || new Date().toISOString().split('T')[0]),
+
+            // --- PART I: PERSONAL INFORMATION ---
+            sn: document.getElementById('sn').value,
+            fn: document.getElementById('fn').value,
+            mn: document.getElementById('mn').value,
+            sf: document.getElementById('sf').value,
+            dob: document.getElementById('dob').value,
+            sex: document.getElementById('sex').value,
+            civ: document.getElementById('civ').value,
+            religion: document.getElementById('religion') ? document.getElementById('religion').value : "",
+            addr: document.getElementById('addr').value, 
+            tin: document.getElementById('tin').value,
+            height: document.getElementById('height').value,
+            cont: document.getElementById('cont').value,
+            mail: document.getElementById('mail').value,
+            
+            // Employment Status / OFW / 4Ps
+            is_ofw: document.getElementById('is_ofw').value,
+            is_4ps: document.getElementById('is_4ps').value,
+            hhid: document.getElementById('hhid') ? document.getElementById('hhid').value : "",
+
+            // --- PART II: JOB PREFERENCE ---
+            p_jobs: document.getElementById('p_jobs') ? document.getElementById('p_jobs').value : "",
+            p_locs: document.getElementById('p_locs') ? document.getElementById('p_locs').value : "",
+
+            // --- FIXED PART III SAVING (Now targets tbody correctly) ---
+            langs: Array.from(document.querySelectorAll('#langTbl tbody tr')).map(tr => {
+                const nameInput = tr.cells[0].querySelector('input[type="text"]');
+                const name = nameInput ? nameInput.value.trim() : tr.cells[0].innerText.trim();
+                const checks = Array.from(tr.querySelectorAll('input[type="checkbox"]')).map(cb => cb.checked);
+                return [name, ...checks]; 
+            }).filter(row => {
+                return row[0] !== "" && row[0].toUpperCase() !== "LANGUAGE";
+            }),
+
+            // --- PART IV: EDUCATIONAL BACKGROUND ---
+            edu: Array.from(document.querySelectorAll('#eduTblV2 tr')).slice(1).map(r => 
+                Array.from(r.querySelectorAll('input')).map(i => i.value)
+            ),
+
+            // --- PART V: TRAINING ---
+            train: Array.from(document.querySelectorAll('#trainTblV2 tr')).slice(1).map(r => 
+                Array.from(r.querySelectorAll('input')).map(i => i.value)
+            ),
+
+            // --- PART VI: ELIGIBILITY ---
+            elig: Array.from(document.querySelectorAll('#eligTblV2 tr')).slice(1).map(r => 
+                Array.from(r.querySelectorAll('input')).map(i => i.value)
+            ),
+
+            // --- PART VII: WORK EXPERIENCE ---
+            work: Array.from(document.querySelectorAll('#workTblV2 tr')).slice(1).map(r => 
+                Array.from(r.querySelectorAll('input')).map(i => i.value)
+            ),
+
+            // --- PART VIII: OTHER SKILLS ---
+            skills: Array.from(document.querySelectorAll('#skillSetV2 input:checked')).map(c => c.value),
+
+            // --- MEDIA PRESERVATION ---
+            // If you don't upload a new photo, it keeps the original one.
+            photo: tempImgs.photo || originalPhoto,
+            sig: tempImgs.sig || originalSig || (document.getElementById('sig-pad') ? document.getElementById('sig-pad').toDataURL() : "")
+        };
+
+        // Validation
+        if(!data.sn || !data.fn) return alert("Error: Surname and First Name are mandatory.");
+
+        const tx = db.transaction("applicants", "readwrite").objectStore("applicants");
+        
+        if(isUpdate) { 
+            data.id = editId; 
+            tx.put(data).onsuccess = () => {
+                alert("Form Updated Successfully!");
+                location.reload(); 
+            };
+        } else {
+            tx.add(data).onsuccess = () => {
+                alert("Form Saved Successfully!");
+                location.reload();
+            };
+        }
+    } catch (err) {
+        console.error("Data processing error:", err);
+        alert("An error occurred. Make sure all fields are correct.");
+    }
+}
+function load() {
+    db.transaction("applicants", "readonly").objectStore("applicants").getAll().onsuccess = e => { allRecs = e.target.result; renderTable(); };
+}
+
+function applyFilters() {
+    const name = document.getElementById('search_sn').value;
+    const from = document.getElementById('date_from').value;
+    const to = document.getElementById('date_to').value;
+    const indicator = document.getElementById('filterIndicator');
+    let filterText = "Active Filter: ";
+    if(name) filterText += `[Name: ${name}] `;
+    if(from || to) filterText += `[Date Range: ${from} to ${to}] `;
+    if(name || from || to) { indicator.innerText = filterText; indicator.style.display = "block"; } else { indicator.style.display = "none"; }
+    renderTable();
+}
+
+function renderTable() {
+    const s = document.getElementById('search_sn').value.toLowerCase();
+    const f = document.getElementById('date_from').value, t = document.getElementById('date_to').value;
+    const body = document.getElementById('db-body'); body.innerHTML = "";
+    const filtered = allRecs.filter(r => {
+        const matchesName = r.sn.toLowerCase().includes(s) || r.fn.toLowerCase().includes(s);
+        const matchesDate = (!f || r.regDate >= f) && (!t || r.regDate <= t);
+        return matchesName && matchesDate;
+    });
+    filtered.forEach(r => {
+        body.innerHTML += `<tr>
+            <td><input type="checkbox" class="rowCheck" data-id="${r.id}"></td>
+            <td>${r.regDate}</td>
+            <td><img src="${r.photo}" width="40" height="40" style="object-fit:cover; border-radius:2px;"></td>
+            <td>${r.sn.toUpperCase()}, ${r.fn}</td>
+            <td>
+                <button class="btn btn-save" style="padding:5px; min-width:60px; font-size:10px;" onclick="printRec(${r.id})">PRINT</button>
+                <button class="btn btn-update" style="display:inline-block; padding:5px; min-width:60px; font-size:10px;" onclick="editRec(${r.id})">EDIT</button>
+                <button class="btn" style="background:red; color:white; padding:5px; min-width:60px; font-size:10px;" onclick="del(${r.id})">DEL</button>
+            </td>
+        </tr>`;
+    });
+}
+
+function printRec(id) {
+    // 1. Clear previous data
+    const clearFields = ['pr-name', 'pr-dob', 'pr-sex', 'pr-tin', 'pr-cont', 'pr-mail', 'pr-skills-text', 'pr-height', 'pr-hhid'];
+    clearFields.forEach(field => {
+        const el = document.getElementById(field);
+        if(el) el.innerText = "";
+    });
+    
+    ['pr-job-tbl', 'pr-lang-tbl', 'pr-edu-tbl', 'pr-train-tbl', 'pr-elig-tbl', 'pr-work-tbl'].forEach(tblId => {
+        const tbl = document.getElementById(tblId);
+        if(tbl) tbl.innerHTML = "";
+    });
+
+    const r = allRecs.find(x => x.id === id);
+    if(!r) return;
+
+    // 2. PART I: PERSONAL INFORMATION
+    document.getElementById('pr-name').innerText = `${r.sn}, ${r.fn} ${r.mn || ''} ${r.sf || ''}`.toUpperCase();
+    document.getElementById('pr-dob').innerText = r.dob || "";
+    document.getElementById('pr-sex').innerText = r.sex || "";
+    document.getElementById('pr-tin').innerText = r.tin || "";
+    document.getElementById('pr-height').innerText = r.height || "";
+    document.getElementById('pr-hhid').innerText = r.hhid || ""; 
+    document.getElementById('pr-cont').innerText = r.cont || "";
+    document.getElementById('pr-mail').innerText = r.mail || "";
+    document.getElementById('pr-photo').innerHTML = r.photo ? `<img src="${r.photo}" style="height:100px; border:1px solid #000;">` : "";
+
+    // 3. PART II: JOB PREFERENCE
+    const jobTbl = document.getElementById('pr-job-tbl');
+    if(jobTbl) {
+        let h = "<tr><th>PREFERRED OCCUPATION</th><th>PREFERRED LOCATION</th></tr>";
+        h += `<tr><td>${r.p_jobs || ''}</td><td>${r.p_locs || ''}</td></tr>`;
+        jobTbl.innerHTML = h;
+    }
+
+    // Inside printRec function:
+const langTbl = document.getElementById('pr-lang-tbl');
+if (langTbl && r.langs) {
+    let h = `<thead>
+                <tr>
+                    <th style="border:1px solid black;">LANGUAGE</th>
+                    <th style="border:1px solid black;">READ</th>
+                    <th style="border:1px solid black;">WRITE</th>
+                    <th style="border:1px solid black;">SPEAK</th>
+                    <th style="border:1px solid black;">UNDERSTAND</th>
+                </tr>
+            </thead><tbody>`;
+    
+    r.langs.forEach(l => {
+        // Only print rows that have a name (like English) or are checked
+        const hasChecks = l.slice(1).some(check => check === true);
+        if (l[0] !== "" || hasChecks) {
+            h += `<tr>
+                <td style="border:1px solid black; padding: 4px;">${l[0] || ''}</td>
+                <td style="border:1px solid black;" align="center">${l[1] ? '✔' : ''}</td>
+                <td style="border:1px solid black;" align="center">${l[2] ? '✔' : ''}</td>
+                <td style="border:1px solid black;" align="center">${l[3] ? '✔' : ''}</td>
+                <td style="border:1px solid black;" align="center">${l[4] ? '✔' : ''}</td>
+            </tr>`;
+        }
+    });
+    h += "</tbody>";
+    langTbl.innerHTML = h;
+}
+
+    // 5. PART IV: EDUCATIONAL BACKGROUND
+    if (r.edu) {
+        let h = "<tr><th>LEVEL</th><th>COURSE/SCHOOL</th><th>YEAR GRAD</th><th>REMARKS/LEVEL REACHED</th></tr>";
+        r.edu.forEach(row => { 
+            // Filter out header row if accidentally saved
+            if(row[0] && row[0].toUpperCase() !== "LEVEL") {
+                h += `<tr><td>${row[0]||''}</td><td>${row[1]||''}</td><td>${row[2]||''}</td><td>${row[3]||''}</td></tr>`; 
+            }
+        });
+        document.getElementById('pr-edu-tbl').innerHTML = h;
+    }
+
+    // 6. PART V: TRAINING
+    if (r.train) {
+        let h = "<tr><th>TRAINING COURSE</th><th>HOURS</th><th>INSTITUTION</th><th>SKILLS ACQUIRED</th></tr>";
+        r.train.forEach(row => { 
+             if(row[0] && row[0].toUpperCase() !== "TRAINING COURSE") {
+                h += `<tr><td>${row[0]||''}</td><td>${row[1]||''}</td><td>${row[2]||''}</td><td>${row[3]||''}</td></tr>`; 
+             }
+        });
+        document.getElementById('pr-train-tbl').innerHTML = h;
+    }
+
+    // 7. PART VI: ELIGIBILITY
+    if (r.elig) {
+        let h = "<tr><th>ELIGIBILITY</th><th>DATE TAKEN</th><th>LICENSE NO.</th></tr>";
+        r.elig.forEach(row => { 
+            if(row[0] && row[0].toUpperCase() !== "ELIGIBILITY") {
+                h += `<tr><td>${row[0]||''}</td><td>${row[1]||''}</td><td>${row[2]||''}</td></tr>`; 
+            }
+        });
+        document.getElementById('pr-elig-tbl').innerHTML = h;
+    }
+
+    // 8. PART VII: WORK EXPERIENCE
+    if (r.work) {
+        let h = "<tr><th>COMPANY</th><th>ADDRESS</th><th>POSITION</th><th>MONTHS</th><th>STATUS</th></tr>";
+        r.work.forEach(row => { 
+            if(row[0] && row[0].toUpperCase() !== "COMPANY") {
+                h += `<tr><td>${row[0]||''}</td><td>${row[1]||''}</td><td>${row[2]||''}</td><td>${row[3]||''}</td><td>${row[4]||''}</td></tr>`; 
+            }
+        });
+        document.getElementById('pr-work-tbl').innerHTML = h;
+    }
+
+    // 9. PART VIII: OTHER SKILLS & SIGNATURE
+    document.getElementById('pr-skills-text').innerText = (r.skills || []).join(", ");
+    document.getElementById('pr-sig-img').innerHTML = r.sig ? `<img src="${r.sig}" style="max-height:70px;">` : "";
+    document.getElementById('pr-name-line').innerText = `${r.fn} ${r.sn}`.toUpperCase();
+
+    // Trigger Print
+    setTimeout(() => { window.print(); }, 700);
+}
+function editRec(id) {
+    const r = allRecs.find(x => x.id === id); 
+    if (!r) {
+        console.error("Record not found!");
+        return;
+    }
+    
+    editId = id; 
+
+    // --- 1. BASIC INFO (Part I) ---
+    document.getElementById('sn').value = r.sn || ""; 
+    document.getElementById('fn').value = r.fn || "";
+    document.getElementById('mn').value = r.mn || ""; 
+    document.getElementById('sf').value = r.sf || "";
+    document.getElementById('dob').value = r.dob || ""; 
+    document.getElementById('sex').value = r.sex || "";
+    document.getElementById('civ').value = r.civ || ""; 
+    document.getElementById('reg_date').value = r.regDate || "";
+    document.getElementById('addr').value = r.addr || ""; 
+    document.getElementById('cont').value = r.cont || "";
+    document.getElementById('mail').value = r.mail || ""; 
+    document.getElementById('tin').value = r.tin || "";
+    document.getElementById('height').value = r.height || "";
+    if(document.getElementById('is_ofw')) document.getElementById('is_ofw').value = r.is_ofw || "No";
+    if(document.getElementById('is_4ps')) document.getElementById('is_4ps').value = r.is_4ps || "No";
+    if(document.getElementById('hhid')) document.getElementById('hhid').value = r.hhid || "";
+
+    // --- 2. JOB PREFERENCE (Part II) ---
+    if(document.getElementById('p_jobs')) document.getElementById('p_jobs').value = r.p_jobs || "";
+    if(document.getElementById('p_locs')) document.getElementById('p_locs').value = r.p_locs || "";
+
+    // --- 3. LANGUAGE PROFICIENCY (Part III) ---
+    if (r.langs) {
+        const rows = document.querySelectorAll('#langTblV2 tr:not(:first-child)');
+        r.langs.forEach((langData, index) => {
+            if (rows[index]) {
+                const checkboxes = rows[index].querySelectorAll('input[type="checkbox"]');
+                // langData format: [Name, Read, Write, Speak, Understand]
+                checkboxes.forEach((cb, i) => {
+                    cb.checked = langData[i + 1] === true || langData[i + 1] === "✔";
+                });
+            }
+        });
+    }
+    
+    // --- 4. SKILLS CHECKBOXES (Part VIII) ---
+    document.querySelectorAll('#skillSetV2 input[type="checkbox"]').forEach(cb => {
+        cb.checked = (r.skills || []).includes(cb.value);
+    });
+
+    // --- 5. DATA TABLES (Parts IV - VII) ---
+    const fillTable = (tblId, data, skipRows = 1) => {
+        if(!data) return;
+        // Select rows skipping the header(s)
+        const rows = document.querySelectorAll(`#${tblId} tr`);
+        const dataRows = Array.from(rows).slice(skipRows);
+        
+        data.forEach((rowData, rowIndex) => {
+            if(dataRows[rowIndex]) {
+                const inputs = dataRows[rowIndex].querySelectorAll('input');
+                rowData.forEach((val, colIndex) => { 
+                    if(inputs[colIndex]) inputs[colIndex].value = val; 
+                });
+            }
+        });
+    };
+
+    // Note: eduTblV2 often has 2 header rows in NSRP forms
+    fillTable('eduTblV2', r.edu, 2); 
+    fillTable('trainTblV2', r.train, 1);
+    fillTable('eligTblV2', r.elig, 1);
+    fillTable('workTblV2', r.work, 1);
+
+    // --- 6. MEDIA ---
+    if(r.photo) {
+        document.getElementById('photoView').src = r.photo; 
+        tempImgs.photo = r.photo;
+    }
+    if(r.sig) {
+        document.getElementById('sigView').src = r.sig; 
+        tempImgs.sig = r.sig;
+    }
+
+    // --- 7. UI STATE ---
+    document.getElementById('btn-save').style.display = 'none';
+    document.getElementById('btn-update').style.display = 'inline-block';
+    
+    if(typeof showTab === 'function') {
+        showTab('tab-form', document.getElementById('b1'));
+    }
+}
+
+function del(id) { 
+    if(confirm("Permanently delete this applicant?")) {
+        db.transaction("applicants", "readwrite").objectStore("applicants").delete(id).onsuccess = () => {
+            alert("Deleted successfully.");
+            load(); // Reload the list without refreshing the whole page
+        };
+    }
+}
+
+function toggleAll(src) { 
+    document.querySelectorAll('.rowCheck').forEach(c => c.checked = src.checked); 
+}
+function exportXls(data, filename) {
+    if (data.length === 0) return alert("No data to export!");
+    const formattedData = data.map((r, index) => ({
+        "NO.": index + 1, "REGISTRATION DATE": r.regDate, "SURNAME": (r.sn || "").toUpperCase(),
+        "FIRST NAME": (r.fn || "").toUpperCase(), "MIDDLE NAME": (r.mn || "").toUpperCase(),
+        "SUFFIX": (r.sf || "").toUpperCase(), "SEX": r.sex, "CONTACT": r.cont,
+        "ADDRESS": r.addr, "PREFERRED JOBS": r.p_jobs
+    }));
+    const ws = XLSX.utils.json_to_sheet(formattedData);
+    const wb = XLSX.utils.book_new();
+    const borderStyle = { top:{style:"thin"}, bottom:{style:"thin"}, left:{style:"thin"}, right:{style:"thin"} };
+    const range = XLSX.utils.decode_range(ws['!ref']);
+    for (let R = range.s.r; R <= range.e.r; ++R) {
+        for (let C = range.s.c; C <= range.e.c; ++C) {
+            const ref = XLSX.utils.encode_cell({c:C, r:R});
+            if(!ws[ref]) continue;
+            ws[ref].s = { border: borderStyle };
+            if(R===0) {
+                ws[ref].s.fill = { fgColor: {rgb:"003366"} };
+                ws[ref].s.font = { color:{rgb:"FFFFFF"}, bold:true };
+                ws[ref].s.alignment = { horizontal:"center" };
+            }
+        }
+    }
+    ws['!cols'] = Object.keys(formattedData[0]).map(k => ({ wch: 20 }));
+    XLSX.utils.book_append_sheet(wb, ws, "Registry");
+    XLSX.writeFile(wb, filename + ".xlsx");
+}
+
+function exportSelected() {
+    const ids = Array.from(document.querySelectorAll('.rowCheck:checked')).map(c => parseInt(c.dataset.id));
+    const data = allRecs.filter(r => ids.includes(r.id));
+    if(data.length === 0) return alert("Select records first!");
+    exportXls(data, "NSRP_Selected_Registry");
+}
+
+function exportByDate() {
+    const f = document.getElementById('date_from').value, t = document.getElementById('date_to').value;
+    if(!f || !t) return alert("Select dates!");
+    const data = allRecs.filter(r => r.regDate >= f && r.regDate <= t);
+    exportXls(data, `NSRP_Report_${f}_to_${t}`);
+}
+// MASTER FUNCTION: Fills the HTML layout
+function prepareHTMLTemplate(r) {
+    try {
+        // Personal Info
+        if(document.getElementById('pr-name')) {
+            document.getElementById('pr-name').innerText = `${r.sn}, ${r.fn} ${r.mn} ${r.sf}`.toUpperCase();
+        }
+        
+        // Photo
+        const photoDiv = document.getElementById('pr-photo');
+        if(photoDiv) photoDiv.innerHTML = r.photo ? `<img src="${r.photo}" style="height:100px;">` : "";
+
+        // Signature Area (The fixed version we worked on)
+        const sigImg = document.getElementById('pr-sig-img');
+        if(sigImg) {
+            sigImg.innerHTML = r.sig ? `<img src="${r.sig}" style="max-height:60px; width:auto;">` : "";
+        }
+
+        const nameLine = document.getElementById('pr-name-line');
+        if(nameLine) nameLine.innerText = `${r.fn} ${r.sn}`.toUpperCase();
+
+        const prDate = document.getElementById('pr-print-date');
+        if(prDate) prDate.innerText = new Date().toLocaleDateString();
+
+        // Tables (Example: Education)
+        const eduTbl = document.getElementById('pr-edu-tbl');
+        if(eduTbl && r.edu) {
+            let h = "<tr><th>LEVEL</th><th>SCHOOL</th><th>YEAR</th></tr>";
+            r.edu.forEach(e => { h += `<tr><td>${e[0]}</td><td>${e[1]}</td><td>${e[2]}</td></tr>`; });
+            eduTbl.innerHTML = h;
+        }
+    } catch (err) {
+        console.error("Error filling template:", err);
+    }
+}
+
+function prepareHTMLTemplate(r) {
+    if (!r) return;
+    try {
+        // 1. Reset dynamic content to prevent data overlapping between records
+        const photoCont = document.getElementById('pr-photo');
+        const sigCont = document.getElementById('pr-sig-img');
+        if (photoCont) photoCont.innerHTML = "";
+        if (sigCont) sigCont.innerHTML = "";
+
+        // 2. Map Basic Info
+        document.getElementById('pr-name').innerText = `${r.sn}, ${r.fn} ${r.mn || ''} ${r.sf || ''}`.toUpperCase();
+        document.getElementById('pr-dob').innerText = r.dob || "";
+        document.getElementById('pr-sex').innerText = r.sex || "";
+        document.getElementById('pr-tin').innerText = r.tin || "";
+        document.getElementById('pr-cont').innerText = r.cont || "";
+        document.getElementById('pr-mail').innerText = r.mail || "";
+
+        // 3. Handle Images with proper sizing for the box
+        if (r.photo && photoCont) {
+            photoCont.innerHTML = `<img src="${r.photo}" style="height:100px; width:100px; object-fit:cover; border:1px solid #ccc;">`;
+        }
+        
+        if (r.sig && sigCont) {
+            // Mix-blend-mode helps remove white backgrounds from scanned signatures
+            sigCont.innerHTML = `<img src="${r.sig}" style="max-height:80px; width:auto; mix-blend-mode: multiply;">`;
+        }
+
+        // 4. Build Data Tables
+        const buildTbl = (id, data, headers) => {
+            const el = document.getElementById(id);
+            if(!el) return;
+            let h = `<thead><tr>${headers.map(txt => `<th>${txt}</th>`).join('')}</tr></thead><tbody>`;
+            if(data && data.length > 0) {
+                data.forEach(row => { 
+                    h += `<tr>${row.map(val => `<td>${val||''}</td>`).join('')}</tr>`; 
+                });
+            } else {
+                h += `<tr><td colspan="${headers.length}" style="text-align:center; color:#777;">N/A</td></tr>`;
+            }
+            h += "</tbody>";
+            el.innerHTML = h;
+        };
+
+        buildTbl('pr-edu-tbl', r.edu, ['LEVEL', 'SCHOOL', 'YEAR']);
+        buildTbl('pr-train-tbl', r.train, ['TITLE', 'DURATION', 'INSTITUTION']);
+        buildTbl('pr-elig-tbl', r.elig, ['ELIGIBILITY', 'RATING', 'DATE']);
+        buildTbl('pr-work-tbl', r.work, ['COMPANY', 'POSITION', 'PERIOD']);
+
+        // 5. Fill the Boxed Footer (Certification & Signature)
+        document.getElementById('pr-skills-text').innerText = (r.skills || []).join(", ");
+        
+        // Formats name as "FIRST MIDDLE LAST" for the signature line
+        const middleInitial = r.mn ? r.mn.charAt(0).toUpperCase() + '.' : '';
+        document.getElementById('pr-name-line').innerText = `${r.fn} ${middleInitial} ${r.sn}`.toUpperCase();
+        
+        // Professional date format: e.g., February 8, 2026
+        document.getElementById('pr-print-date').innerText = new Date().toLocaleDateString('en-PH', { 
+            month: 'long', 
+            day: 'numeric', 
+            year: 'numeric' 
+        });
+
+    } catch (e) { 
+        console.error("Template Preparation Error:", e); 
+    }
+}
+// --- MASTER EXPORT: PDF GENERATOR ---
+async function exportPDF(mode) {
+    const { jsPDF } = window.jspdf;
+    let data = [];
+    
+    // 1. Determine which records to export
+    if (mode === 'selected') {
+        const ids = Array.from(document.querySelectorAll('.rowCheck:checked')).map(c => parseInt(c.dataset.id));
+        data = allRecs.filter(r => ids.includes(r.id));
+    } else {
+        const f = document.getElementById('date_from').value;
+        const t = document.getElementById('date_to').value;
+        if(!f || !t) return alert("Please select a date range first!");
+        data = allRecs.filter(r => r.regDate >= f && r.regDate <= t);
+    }
+    
+    if (data.length === 0) return alert("No records found to export.");
+
+    // --- PROGRESS LOADER START ---
+    const loader = document.getElementById('exportLoader');
+    const statusText = document.getElementById('exportStatus');
+    if (loader) loader.style.display = 'flex';
+
+    const doc = new jsPDF('p', 'mm', 'a4');
+    const printArea = document.getElementById('printArea');
+    
+    // Prepare print area for background capturing
+    printArea.style.display = 'block';
+    printArea.style.position = 'fixed';
+    printArea.style.left = '-9999px';
+    printArea.style.top = '0';
+
+    for (let i = 0; i < data.length; i++) {
+        if (statusText) statusText.innerText = `Processing: ${i + 1} of ${data.length}`;
+
+        // Fill the HTML template with this applicant's data
+        prepareHTMLTemplate(data[i]);
+
+        // Wait for images to load
+        await new Promise((resolve) => {
+            const images = printArea.querySelectorAll('img');
+            let loadedCount = 0;
+            if (images.length === 0) resolve();
+            else {
+                images.forEach(img => {
+                    if (img.complete) {
+                        loadedCount++;
+                        if (loadedCount === images.length) resolve();
+                    } else {
+                        img.onload = () => { loadedCount++; if (loadedCount === images.length) resolve(); };
+                        img.onerror = resolve; 
+                    }
+                });
+                setTimeout(resolve, 2000); // Safety timeout
+            }
+        });
+
+        const canvas = await html2canvas(printArea, { 
+            scale: 2, 
+            useCORS: true,
+            backgroundColor: "#ffffff"
+        });
+
+        const imgData = canvas.toDataURL('image/jpeg', 0.85);
+        if (i > 0) doc.addPage();
+        doc.addImage(imgData, 'JPEG', 0, 0, 210, 297);
+    }
+
+    // Cleanup and Download
+    if (loader) loader.style.display = 'none';
+    printArea.style.display = 'none';
+    doc.save(`NSRP_BULK_EXPORT_${new Date().getTime()}.pdf`);
+}
+
+// 3. THE EDIT FUNCTION (Ensured it is outside and clean)
+function editRec(id) {
+    console.log("Editing ID:", id); // Check if this shows in F12 console
+    const r = allRecs.find(x => x.id === id); 
+    if(!r) return alert("Record not found!");
+    
+    editId = id; 
+    
+    // Fill basic fields
+    document.getElementById('sn').value = r.sn || "";
+    document.getElementById('fn').value = r.fn || "";
+    document.getElementById('mn').value = r.mn || "";
+    document.getElementById('sf').value = r.sf || "";
+    document.getElementById('dob').value = r.dob || "";
+    document.getElementById('sex').value = r.sex || "";
+    document.getElementById('civ').value = r.civ || "";
+    document.getElementById('reg_date').value = r.regDate || "";
+    document.getElementById('addr').value = r.addr || "";
+    document.getElementById('cont').value = r.cont || "";
+    document.getElementById('mail').value = r.mail || "";
+    
+    // UI Updates
+    document.getElementById('photoView').src = r.photo || "";
+    document.getElementById('sigView').src = r.sig || "";
+    tempImgs.photo = r.photo;
+    tempImgs.sig = r.sig;
+
+    document.getElementById('btn-save').style.display = 'none';
+    document.getElementById('btn-update').style.display = 'inline-block';
+    
+    // Assuming showTab is your function to switch views
+    if(typeof showTab === 'function') showTab('tab-form', document.getElementById('b1'));
+}
+function exportFullJSON() {
+    const blob = new Blob([JSON.stringify(allRecs)], {type: 'application/json'});
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'PESO_SYSTEM_FULL_BACKUP.json'; a.click();
+}
+// --- MASTER UPDATE: SAVING EDITS ---
+function updateRec() {
+    if (editId === null) return alert("Error: No record selected for update.");
+
+    try {
+        const tx = db.transaction("applicants", "readwrite");
+        const store = tx.objectStore("applicants");
+
+        const data = {
+            id: editId,
+            regDate: document.getElementById('reg_date').value,
+            sn: document.getElementById('sn').value,
+            fn: document.getElementById('fn').value,
+            mn: document.getElementById('mn').value,
+            sf: document.getElementById('sf').value,
+            dob: document.getElementById('dob').value,
+            sex: document.getElementById('sex').value,
+            civ: document.getElementById('civ').value,
+            addr: document.getElementById('addr').value,
+            cont: document.getElementById('cont').value,
+            mail: document.getElementById('mail').value,
+            tin: document.getElementById('tin').value,
+            height: document.getElementById('height').value,
+            is_ofw: document.getElementById('is_ofw').value,
+            is_4ps: document.getElementById('is_4ps').value,
+            hhid: document.getElementById('hhid').value,
+            p_jobs: document.getElementById('p_jobs').value,
+            p_locs: document.getElementById('p_locs').value,
+            
+            // Re-map nested table data
+            edu: Array.from(document.querySelectorAll('#eduTblV2 tr')).slice(1).map(r => Array.from(r.querySelectorAll('input')).map(i => i.value)),
+            train: Array.from(document.querySelectorAll('#trainTblV2 tr')).slice(1).map(r => Array.from(r.querySelectorAll('input')).map(i => i.value)),
+            elig: Array.from(document.querySelectorAll('#eligTblV2 tr')).slice(1).map(r => Array.from(r.querySelectorAll('input')).map(i => i.value)),
+            work: Array.from(document.querySelectorAll('#workTblV2 tr')).slice(1).map(r => Array.from(r.querySelectorAll('input')).map(i => i.value)),
+            
+            skills: Array.from(document.querySelectorAll('#skillSetV2 input:checked')).map(c => c.value),
+            photo: tempImgs.photo,
+            sig: tempImgs.sig
+        };
+
+        store.put(data).onsuccess = () => {
+            alert("Record Updated Successfully!");
+            location.reload(); // Refresh to update list
+        };
+    } catch (err) {
+        console.error("Update Error:", err);
+        alert("Failed to update record. Check console for details.");
+    }
+}
+function importFullJSON(input) {
+    const reader = new FileReader();
+    reader.onload = e => {
+        const data = JSON.parse(e.target.result);
+        const tx = db.transaction("applicants", "readwrite").objectStore("applicants");
+        data.forEach(item => { delete item.id; tx.add(item); });
+        tx.oncomplete = () => location.reload();
+    };
+    reader.readAsText(input.files[0]);
+}
+</script>
+</body>
+</html>
